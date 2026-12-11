@@ -24,6 +24,28 @@ describe('DineFlow admin experience', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/couldn’t find an account/i);
   });
 
+  it('excludes cancelled orders from sales and paginates filtered order results', async () => {
+    const user = userEvent.setup();
+    const orders = Array.from({ length: 8 }, (_, index) => ({
+      orderNumber: `DF-${1000 + index}`, customerName: `Customer ${index}`, customerEmail: '', status: index === 7 ? 'Cancelled' : 'Delivered',
+      createdAt: new Date().toISOString(), totalAmount: index === 7 ? 100 : 10, itemCount: 1,
+    }));
+    const fetch = vi.fn(async (url) => {
+      if (url === '/api/auth/me') return response({ admin });
+      if (url.startsWith('/api/orders')) return response({ orders });
+      return response({ error: 'Unexpected request' }, 404);
+    });
+    vi.stubGlobal('fetch', fetch);
+    render(<MemoryRouter initialEntries={['/orders']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><App /></MemoryRouter>);
+    await screen.findByRole('heading', { name: 'Orders' });
+    expect(await screen.findByText('$70.00')).toBeInTheDocument();
+    expect(screen.getByText('#DF-1000')).toBeInTheDocument();
+    expect(screen.queryByText('#DF-1006')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Next page' }));
+    expect(screen.getByText('#DF-1006')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Page 2' })).toHaveAttribute('aria-current', 'page');
+  });
+
   it('requires complete menu item details and saves the item through the API', async () => {
     const user = userEvent.setup();
     const items = [];

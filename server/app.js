@@ -16,6 +16,19 @@ export function createApp({ repository, sessionStore, sessionSecret = process.en
     name: 'dineflow.sid', secret: sessionSecret, store: sessionStore, resave: false, saveUninitialized: false,
     cookie: { httpOnly: true, sameSite: 'lax', secure: production, maxAge: 8 * 60 * 60 * 1000 },
   }));
+  const loginAttempts = new Map();
+  app.use('/api/auth/login', (req, res, next) => {
+    const now = Date.now();
+    for (const [ip, attempt] of loginAttempts) if (attempt.resetAt <= now) loginAttempts.delete(ip);
+    const ip = req.ip;
+    const attempt = loginAttempts.get(ip);
+    if (attempt?.count >= 5) {
+      res.set('Retry-After', String(Math.ceil((attempt.resetAt - now) / 1000)));
+      return res.status(429).json({ error: 'Too many sign-in attempts. Please try again later.' });
+    }
+    loginAttempts.set(ip, attempt ? { ...attempt, count: attempt.count + 1 } : { count: 1, resetAt: now + 15 * 60 * 1000 });
+    next();
+  });
   const requireAdmin = (req, res, next) => req.session.admin ? next() : res.status(401).json({ error: 'Please sign in to continue.' });
 
   app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
