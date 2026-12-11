@@ -41,3 +41,7 @@ npm run build
 ```
 
 The tests cover protected authentication and API operations as well as admin login and menu form validation/persistence flow. Automated tests use an isolated in-memory repository; production data is persisted in PostgreSQL.
+
+## CI and delivery
+
+GitHub Actions runs on every push, pull request, and manual workflow dispatch. It installs the lockfile-defined dependencies, runs the test suite, lint, and production build, then publishes a 14-day deployment artifact containing the built frontend, Express server, and npm manifests. Deployments are not automated because this repository does not specify a hosting provider or deployment environment; configure a target and its environment variables before adding an environment-specific deployment job.
