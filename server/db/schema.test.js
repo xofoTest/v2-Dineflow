@@ -22,4 +22,10 @@ describe('PostgreSQL compatibility migration', () => {
     expect(schema).toContain("UPDATE order_items SET category = 'Main Course' WHERE category IS NULL");
     expect(schema).toContain("UPDATE order_items SET modifications = 'No modifications' WHERE modifications IS NULL");
   });
+
+  it('seeds the legacy required placed_at column from the canonical order date', async () => {
+    const seed = await readFile(resolve(process.cwd(), 'server/db/seed.js'), 'utf8');
+    expect(seed).toContain('created_at, total_amount, placed_at) VALUES ($1, $1, $2, $3, $4, $5, $6, $7, $6)');
+    expect(seed).toContain('order_items (order_id, name, item_name, category, quantity, unit_price, modifications) VALUES ($1, $2, $2, $3, $4, $5, $6)');
+  });
 });

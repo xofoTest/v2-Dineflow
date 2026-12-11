@@ -59,6 +59,7 @@ ALTER TABLE orders ALTER COLUMN created_at SET NOT NULL;
 
 -- Older order-item rows called their snapshot column item_name and had no category/modifiers.
 ALTER TABLE order_items ADD COLUMN IF NOT EXISTS name TEXT;
+ALTER TABLE order_items ADD COLUMN IF NOT EXISTS item_name TEXT;
 ALTER TABLE order_items ADD COLUMN IF NOT EXISTS category TEXT;
 ALTER TABLE order_items ADD COLUMN IF NOT EXISTS modifications TEXT DEFAULT 'No modifications';
 DO $$

@@ -34,11 +34,11 @@ try {
   }
   for (const order of orderSamples) {
     const date = new Date(Date.now() - order.minutes * 60_000);
-    const saved = await client.query('INSERT INTO orders (id, order_number, customer_name, customer_email, source, status, created_at, total_amount) VALUES ($1, $1, $2, $3, $4, $5, $6, $7) ON CONFLICT (order_number) DO UPDATE SET customer_name = EXCLUDED.customer_name RETURNING id', [order.number, order.customer, order.email, 'In restaurant', order.status, date, order.total]);
+    const saved = await client.query('INSERT INTO orders (id, order_number, customer_name, customer_email, source, status, created_at, total_amount, placed_at) VALUES ($1, $1, $2, $3, $4, $5, $6, $7, $6) ON CONFLICT (order_number) DO UPDATE SET customer_name = EXCLUDED.customer_name RETURNING id', [order.number, order.customer, order.email, 'In restaurant', order.status, date, order.total]);
     const orderId = saved.rows[0].id;
     await client.query('DELETE FROM order_items WHERE order_id = $1', [orderId]);
     for (const [name, category, quantity, unitPrice, modifications] of order.items) {
-      await client.query('INSERT INTO order_items (order_id, name, category, quantity, unit_price, modifications) VALUES ($1, $2, $3, $4, $5, $6)', [orderId, name, category, quantity, unitPrice, modifications]);
+      await client.query('INSERT INTO order_items (order_id, name, item_name, category, quantity, unit_price, modifications) VALUES ($1, $2, $2, $3, $4, $5, $6)', [orderId, name, category, quantity, unitPrice, modifications]);
     }
   }
   await client.query('COMMIT');
