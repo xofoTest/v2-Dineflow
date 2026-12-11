@@ -17,6 +17,13 @@ export function createApp({ repository, sessionStore, sessionSecret = process.en
     cookie: { httpOnly: true, sameSite: 'lax', secure: production, maxAge: 8 * 60 * 60 * 1000 },
   }));
   const loginAttempts = new Map();
+  const recordFailedLogin = (ip) => {
+    const now = Date.now();
+    const attempt = loginAttempts.get(ip);
+    loginAttempts.set(ip, attempt && attempt.resetAt > now
+      ? { ...attempt, count: attempt.count + 1 }
+      : { count: 1, resetAt: now + 15 * 60 * 1000 });
+  };
   app.use('/api/auth/login', (req, res, next) => {
     const now = Date.now();
     for (const [ip, attempt] of loginAttempts) if (attempt.resetAt <= now) loginAttempts.delete(ip);
@@ -26,7 +33,6 @@ export function createApp({ repository, sessionStore, sessionSecret = process.en
       res.set('Retry-After', String(Math.ceil((attempt.resetAt - now) / 1000)));
       return res.status(429).json({ error: 'Too many sign-in attempts. Please try again later.' });
     }
-    loginAttempts.set(ip, attempt ? { ...attempt, count: attempt.count + 1 } : { count: 1, resetAt: now + 15 * 60 * 1000 });
     next();
   });
   const requireAdmin = (req, res, next) => req.session.admin ? next() : res.status(401).json({ error: 'Please sign in to continue.' });
@@ -36,9 +42,16 @@ export function createApp({ repository, sessionStore, sessionSecret = process.en
   app.post('/api/auth/login', asyncRoute(async (req, res) => {
     const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
-    if (!email || !password) return res.status(400).json({ error: 'Enter your email and password.' });
+    if (!email || !password) {
+      recordFailedLogin(req.ip);
+      return res.status(400).json({ error: 'Enter your email and password.' });
+    }
     const admin = await repository.findAdmin(email);
-    if (!admin || !(await bcrypt.compare(password, admin.password_hash))) return res.status(401).json({ error: 'We couldn’t find an account with those details. Please try again.' });
+    if (!admin || !(await bcrypt.compare(password, admin.password_hash))) {
+      recordFailedLogin(req.ip);
+      return res.status(401).json({ error: 'We couldn’t find an account with those details. Please try again.' });
+    }
+    loginAttempts.delete(req.ip);
     await new Promise((resolve, reject) => req.session.regenerate((error) => error ? reject(error) : resolve()));
     req.session.admin = { id: admin.id, email: admin.email, name: admin.name };
     res.json({ admin: req.session.admin });

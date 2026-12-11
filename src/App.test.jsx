@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import App from './App.jsx';
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 const response = (body, status = 200) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
 const admin = { id: 1, email: 'admin@example.test', name: 'Jordan Miller' };
 
@@ -44,6 +44,95 @@ describe('DineFlow admin experience', () => {
     await user.click(screen.getByRole('button', { name: 'Next page' }));
     expect(screen.getByText('#DF-1006')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Page 2' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('counts Ready orders as in progress', async () => {
+    const orders = ['Confirmed', 'Preparing', 'Ready', 'Delivered'].map((status, index) => ({
+      orderNumber: `DF-${1100 + index}`, customerName: `Customer ${index}`, status,
+      createdAt: new Date().toISOString(), totalAmount: 10, itemCount: 1,
+    }));
+    const fetch = vi.fn(async (url) => {
+      if (url === '/api/auth/me') return response({ admin });
+      if (url.startsWith('/api/orders')) return response({ orders });
+      return response({ error: 'Unexpected request' }, 404);
+    });
+    vi.stubGlobal('fetch', fetch);
+    render(<MemoryRouter initialEntries={['/orders']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><App /></MemoryRouter>);
+    await screen.findByRole('heading', { name: 'Orders' });
+    expect(screen.getByText('in progress').parentElement).toHaveTextContent('3');
+  });
+
+  it('updates order status from the order details page', async () => {
+    const user = userEvent.setup();
+    const order = {
+      orderNumber: 'DF-2042', customerName: 'Avery Stone', customerEmail: 'avery@example.test',
+      status: 'Pending', createdAt: new Date().toISOString(), totalAmount: 18.5, source: 'In restaurant',
+      items: [{ name: 'Tomato soup', category: 'Starters', quantity: 1, unitPrice: 18.5, modifications: 'No modifications' }],
+    };
+    const fetch = vi.fn(async (url, options = {}) => {
+      if (url === '/api/auth/me') return response({ admin });
+      if (url === '/api/orders') return response({ orders: [order] });
+      if (url === '/api/orders/DF-2042' && !options.method) return response({ order });
+      if (url === '/api/orders/DF-2042/status' && options.method === 'PATCH') {
+        order.status = JSON.parse(options.body).status;
+        return response({ order });
+      }
+      return response({ error: 'Unexpected request' }, 404);
+    });
+    vi.stubGlobal('fetch', fetch);
+    render(<MemoryRouter initialEntries={['/orders/DF-2042']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><App /></MemoryRouter>);
+    await screen.findByRole('heading', { name: 'Order #DF-2042' });
+    await user.selectOptions(screen.getByLabelText('Update status'), 'Ready');
+    await user.click(screen.getByRole('button', { name: 'Update status' }));
+    expect(await screen.findByText('Order status updated')).toBeInTheDocument();
+    expect(screen.getByText('● Ready')).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith('/api/orders/DF-2042/status', expect.objectContaining({ method: 'PATCH' }));
+  });
+
+  it('edits, toggles availability, and deletes a menu item through its controls', async () => {
+    const user = userEvent.setup();
+    let item = { id: 42, name: 'Herb Soup', description: 'A warm seasonal soup', category: 'Starters', price: 9.5, available: true, createdAt: new Date().toISOString() };
+    const fetch = vi.fn(async (url, options = {}) => {
+      if (url === '/api/auth/me') return response({ admin });
+      if (url === '/api/orders') return response({ orders: [] });
+      if (url.startsWith('/api/menu?')) return response({ items: item ? [item] : [] });
+      if (url === '/api/dashboard') return response({ menu: { total: item ? 1 : 0, available: item?.available ? 1 : 0, unavailable: item && !item.available ? 1 : 0 } });
+      if (url === '/api/menu/42/availability' && options.method === 'PATCH') {
+        item.available = JSON.parse(options.body).available;
+        return response({ item });
+      }
+      if (url === '/api/menu/42' && options.method === 'PUT') {
+        item = { ...item, ...JSON.parse(options.body) };
+        return response({ item });
+      }
+      if (url === '/api/menu/42' && options.method === 'DELETE') {
+        item = null;
+        return { ok: true, status: 204, json: async () => null };
+      }
+      return response({ error: 'Unexpected request' }, 404);
+    });
+    vi.stubGlobal('fetch', fetch);
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    render(<MemoryRouter initialEntries={['/menu']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><App /></MemoryRouter>);
+    await screen.findByText('Herb Soup');
+
+    await user.click(screen.getByRole('button', { name: 'Mark Herb Soup unavailable' }));
+    expect(await screen.findByRole('button', { name: 'Mark Herb Soup available' })).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith('/api/menu/42/availability', expect.objectContaining({ method: 'PATCH' }));
+
+    await user.click(screen.getByRole('button', { name: 'Edit Herb Soup' }));
+    await user.clear(screen.getByLabelText('Item name'));
+    await user.type(screen.getByLabelText('Item name'), 'Creamy Herb Soup');
+    await user.click(screen.getByRole('button', { name: 'Save item' }));
+    expect(await screen.findByText('Menu item updated successfully')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Mark Creamy Herb Soup available' })).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith('/api/menu/42', expect.objectContaining({ method: 'PUT' }));
+
+    await user.click(screen.getByRole('button', { name: 'Edit Creamy Herb Soup' }));
+    await user.click(screen.getByRole('button', { name: 'Delete item' }));
+    expect(window.confirm).toHaveBeenCalledWith('Delete Creamy Herb Soup? This action cannot be undone.');
+    expect(await screen.findByText('No menu items found')).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith('/api/menu/42', expect.objectContaining({ method: 'DELETE' }));
   });
 
   it('requires complete menu item details and saves the item through the API', async () => {

@@ -52,6 +52,20 @@ describe('DineFlow admin API', () => {
     expect(blocked.body.error).toMatch(/too many sign-in attempts/i);
   });
 
+  it('does not count successful logins and resets prior failed attempts after success', async () => {
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      await request(app).post('/api/auth/login').send({ email: admin.email, password: 'wrong-password' }).expect(401);
+    }
+    await request(app).post('/api/auth/login').send({ email: admin.email, password }).expect(200);
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await request(app).post('/api/auth/login').send({ email: admin.email, password }).expect(200);
+    }
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await request(app).post('/api/auth/login').send({ email: admin.email, password: 'wrong-password' }).expect(401);
+    }
+    await request(app).post('/api/auth/login').send({ email: admin.email, password: 'wrong-password' }).expect(429);
+  });
+
   it('creates validated menu items and supports search, filters, availability, and deletion', async () => {
     const agent = await signedIn();
     await agent.post('/api/menu').send({ name: ' ', description: '', category: 'Other', price: 0 }).expect(422);
