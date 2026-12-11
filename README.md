@@ -26,6 +26,8 @@ DineFlow is a responsive restaurant-admin app built with React, Vite, Tailwind C
 
 The seed command creates the initial admin and six sample menu items and orders. Running it again refreshes the seeded admin password and sample order items; menu examples are inserted only into an empty menu table. The application stores password hashes (bcrypt), and server-side sessions are stored in PostgreSQL.
 
+If the API port is occupied, the server now reports an actionable message instead of an unhandled stack trace. Stop the existing process, or set `PORT` to a free port in `.env` (for example `3002`); Vite reads the same setting for its `/api` proxy.
+
 ## Production
 
 Set the same environment variables in the deployment environment, run `npm run db:migrate`, build with `npm run build`, then run `npm run db:seed` once for initial provisioning and `npm run server`. Express serves the built frontend and API on `PORT` (default 3001). Use HTTPS in production; secure session cookies are enabled when `NODE_ENV=production`.
