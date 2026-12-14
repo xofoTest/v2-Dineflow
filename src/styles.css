@@ -3,3 +3,43 @@
 
 @tailwind utilities;
 .field-error{font-size:10px;color:#bf5860;font-weight:500}.modal-card input[aria-invalid="true"],.modal-card textarea[aria-invalid="true"]{border-color:#cf5a61}.signout-link{background:transparent;border:0;padding:0;cursor:pointer}.profile-link{width:100%;text-align:left;background:transparent;border-left:0;border-right:0;border-bottom:0;cursor:pointer}.profile-link:hover .profile-more{color:#5545b6}.button:disabled{opacity:.6;cursor:not-allowed}.stat-spark{opacity:.8}.stat-card:nth-child(2) .stat-spark i{background:#d4eee1}.stat-card:nth-child(3) .stat-spark i{background:#f2e5cf}.stat-card:nth-child(4) .stat-spark i{background:#d5e0fa}
+
+/* Dark restaurant-ops palette with soft violet and mint accents. */
+:root{--ink:#e8edf5;--muted:#a4afbf;--line:#344155;--canvas:#111827;--purple:#a99aff;--purple-dark:#b9adff;--green:#73d0a6;--red:#ff929a;--amber:#f0c16e;--blue:#8eb4ff}
+body{background:#111827;color:#e8edf5}
+.login-page,.login-panel{background:#111827;color:#e8edf5}
+.login-heading h2,.login-form label{color:#eef2f8}
+.login-heading>p:last-child,.login-hint,.login-legal{color:#aab4c3}
+.login-form input,.modal-card input,.modal-card textarea,.modal-card select{background:#1b2637;color:#eef2f8;border-color:#3a4659}
+.login-form input::placeholder,.modal-card input::placeholder,.modal-card textarea::placeholder{color:#9ba8ba}
+.login-hint{border-color:#303c50}
+.login-error{background:#482a35;color:#ffb1b5}
+.app-page{background:#111827;color:#e8edf5}
+.app-page .sidebar,.app-page .topbar{background:#182334;border-color:#344155}
+.app-page .stat-card,.app-page .content-card,.app-page .menu-summary,.app-page .order-overview,.app-page .customer-card,.app-page .status-card,.app-page .timeline-card,.app-page .search-wrap,.app-page .date-chip,.app-page .button-outline{background:#1c293b;border-color:#354257}
+.app-page .help-card,.app-page thead,.app-page .order-type{background:#222f43}
+.app-page .select-wrap select,.app-page .status-card select,.app-page .pagination button{background:#202d40;color:#e8edf5;border-color:#3b485d}
+.app-page .modal-card{background:#1b2738;color:#e8edf5}
+.app-page .modal-card input,.app-page .modal-card textarea,.app-page .modal-card select{background:#111b2a;color:#e8edf5;border-color:#3b485d}
+.app-page td,.app-page th,.app-page .profile-link,.app-page .customer-profile,.app-page .grand-total,.app-page .total-row,.app-page .timeline-entry:not(:last-child):before{border-color:#344155}
+.app-page .search-wrap input{background:transparent;color:#e8edf5}
+.app-page .button-quiet{background:#303c50;color:#e5eaf2}
+.app-page *:not(.brand-mark):not(.stat-icon):not(.summary-mark):not(.overview-icon):not(.round-icon):not(.mini-avatar):not(.food-thumb):not(.line-thumb):not(.avatar):not(.badge):not(.status-dot):not(.availability-toggle span){color:#e1e8f2}
+.app-page .nav-link.active,.app-page .order-number,.app-page .text-link,.app-page .help-card a,.app-page .filter-reset,.app-page .back-link,.app-page .breadcrumb a,.app-page .signout-link{color:#b9adff}
+.app-page .nav-link:hover{background:#2a3550;color:#d4cbff}
+.app-page .nav-link.active{background:#302c4e}
+.app-page .badge-pending{background:#493b25;color:#f0c16e}
+.app-page .badge-preparing{background:#293754;color:#a8bdff}
+.app-page .badge-ready,.app-page .badge-delivered{background:#203d36;color:#8ce0b7}
+.app-page .badge-confirmed{background:#363052;color:#c5b9ff}
+.app-page .badge-cancelled{background:#482a35;color:#ff9ea5}
+.app-page .availability-toggle{color:#86ddb3}
+.app-page .availability-toggle.unavailable{color:#aab4c3}
+.app-page .empty-state>strong,.app-page .money,.app-page .food-cell strong,.app-page .customer-cell,.app-page .line-item strong{color:#edf2f8}
+.app-page .stat-spark i{background:#6f639e}
+.app-page .stat-card:nth-child(2) .stat-spark i{background:#477b69}
+.app-page .stat-card:nth-child(3) .stat-spark i{background:#8c7041}
+.app-page .stat-card:nth-child(4) .stat-spark i{background:#536d9f}
+.app-page .timeline-node{background:#1c293b}
+.app-page .active-node{background:#a99aff;border-color:#a99aff}
+.app-page .filter-reset,.app-page .nav-link,.app-page .text-link,.app-page .order-number{font-weight:650}

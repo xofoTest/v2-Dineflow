@@ -4,6 +4,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import App from './App.jsx';
+import './styles.css';
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 const response = (body, status = 200) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
@@ -163,5 +164,20 @@ describe('DineFlow admin experience', () => {
     expect(await screen.findByText('Menu item saved successfully')).toBeInTheDocument();
     expect(await screen.findByText('Garden Salad')).toBeInTheDocument();
     expect(fetch).toHaveBeenCalledWith('/api/menu', expect.objectContaining({ method: 'POST' }));
+  });
+
+  it('uses dark surfaces with light foreground accents', async () => {
+    const fetch = vi.fn(async (url) => {
+      if (url === '/api/auth/me') return response({ admin });
+      if (url === '/api/orders') return response({ orders: [] });
+      if (url === '/api/dashboard') return response({ menu: { total: 0, available: 0, unavailable: 0 }, totalOrders: 0, recentOrders: [] });
+      return response({ error: 'Unexpected request' }, 404);
+    });
+    vi.stubGlobal('fetch', fetch);
+    const { container } = render(<MemoryRouter initialEntries={['/dashboard']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><App /></MemoryRouter>);
+    await screen.findByRole('heading', { name: /Dashboard|Jordan/ });
+    expect(getComputedStyle(container.querySelector('.app-page')).backgroundColor).toBe('rgb(17, 24, 39)');
+    expect(getComputedStyle(container.querySelector('.stat-card')).backgroundColor).toBe('rgb(28, 41, 59)');
+    expect(getComputedStyle(container.querySelector('.stat-value')).color).toBe('rgb(225, 232, 242)');
   });
 });
