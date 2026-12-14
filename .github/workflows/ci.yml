@@ -1,0 +1,47 @@
+name: CI and delivery artifact
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-and-package:
+    name: Verify and package DineFlow
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Run automated tests
+        run: npm test
+
+      - name: Run lint
+        run: npm run lint
+
+      - name: Build production frontend
+        run: npm run build
+
+      - name: Publish deployment package
+        uses: actions/upload-artifact@v4
+        with:
+          name: dineflow-${{ github.sha }}
+          path: |
+            dist/
+            server/
+            package.json
+            package-lock.json
+          if-no-files-found: error
+          retention-days: 14
